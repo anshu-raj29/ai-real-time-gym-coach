@@ -22,7 +22,7 @@ def main():
         page_icon="🏋️‍♀️",
         page_title="AI Real-time GYM Coach",
         initial_sidebar_state="expanded",
-        layout="centered"
+        layout="wide"
     )
 
     load_css(os.path.join(os.getcwd(), "static", "style.css"))
@@ -197,14 +197,30 @@ def main():
             unsafe_allow_html=True,
         )
     else:
+        st.info("Position your full body inside the camera frame, with your head and ankles visible.")
+
         context = webrtc_streamer(
             key="exercise-analysis",
             mode=WebRtcMode.SENDRECV,
             video_processor_factory=VideoProcessorClass,
             rtc_configuration={"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]},
             media_stream_constraints={
-                "video": True,
+                "video": {
+                    "width": {"ideal": 640},
+                    "height": {"ideal": 480},
+                    "aspectRatio": {"ideal": 4 / 3},
+                },
                 "audio": False
+            },
+            video_html_attrs={
+                "style": {
+                    "width": "100%",
+                    "maxWidth": "800px",
+                    "aspectRatio": "4 / 3",
+                    "objectFit": "contain",
+                    "display": "block",
+                    "margin": "0 auto",
+                }
             },
             async_processing=True
         )
