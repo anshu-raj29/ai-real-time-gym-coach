@@ -19,11 +19,14 @@ class LLMCoach:
             {"role": "user", "content": prompt}
         ]
 
-        response = self.client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
-            messages=messages,
-            temperature=0.4,
-        )
+        try:
+            response = self.client.chat.completions.create(
+                model="llama-3.1-8b-instant",
+                messages=messages,
+                temperature=0.4,
+            )
+        except Exception:
+            return "I can't provide coaching feedback right now. Keep your movements controlled and maintain good form."
 
         text = response.choices[0].message.content.strip()
         self.history.append({"role": "assistant", "content": text})
