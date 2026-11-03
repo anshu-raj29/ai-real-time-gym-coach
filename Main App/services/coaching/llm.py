@@ -6,6 +6,12 @@ from services.config.workout_config import PROMPT
 
 logger = logging.getLogger(__name__)
 
+_CHAT_MODEL_PREFERENCE = (
+    "openai/gpt-oss-20b",
+    "meta-llama/llama-4-scout-17b-16e-instruct",
+    "openai/gpt-oss-120b",
+)
+
 
 def _safe_error_details(error):
     body = getattr(error, "body", None)
@@ -51,6 +57,31 @@ class LLMCoach:
         self.client = groq_client
         self.history = []
         self.system_prompt = PROMPT
+        self.model = None
+        self._model_lookup_failed = False
+
+    def _get_chat_model(self):
+        if self.model:
+            return self.model
+
+        if self._model_lookup_failed:
+            raise RuntimeError("No active supported Groq chat model is available to this API key.")
+
+        models = self.client.models.list()
+        available = {
+            model.id
+            for model in models.data
+            if getattr(model, "active", True) is not False
+        }
+
+        for model_id in _CHAT_MODEL_PREFERENCE:
+            if model_id in available:
+                self.model = model_id
+                logger.info("Selected Groq chat model from authenticated model list: %s", model_id)
+                return model_id
+
+        self._model_lookup_failed = True
+        raise RuntimeError("No active supported Groq chat model is available to this API key.")
 
     def give_feedback(self, event, issue):
         prompt = f"Event: {event}"
@@ -64,8 +95,9 @@ class LLMCoach:
             {"role": "user", "content": prompt}
         ]
 
-        model = "llama-3.1-8b-instant"
+        model = "unresolved"
         try:
+            model = self._get_chat_model()
             response = self.client.chat.completions.create(
                 model=model,
                 messages=messages,
