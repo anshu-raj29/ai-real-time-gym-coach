@@ -1,5 +1,9 @@
+import logging
 import time
 import streamlit as st
+
+
+logger = logging.getLogger(__name__)
 
 
 class VoicePipeline:
@@ -78,7 +82,13 @@ class VoicePipeline:
                 return None
             
         text = self.llm.give_feedback(event, issue)
-        voice = self.tts.speak(text)
+
+        try:
+            voice = self.tts.speak(text)
+        except Exception:
+            # Keep the written feedback even if speech generation fails.
+            logger.warning("Text-to-speech failed", exc_info=True)
+            voice = None
 
         self.last_spoken_at = now
 

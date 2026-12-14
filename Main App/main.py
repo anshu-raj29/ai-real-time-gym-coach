@@ -16,7 +16,10 @@ from services.coaching.llm import LLMCoach
 from services.coaching.tts import TextToSpeech
 from services.coaching.voice_pipeline import VoicePipeline, autoplay_audio
 
-  
+
+STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+
+
 def main():
     st.set_page_config(
         page_icon="🏋️‍♀️",
@@ -25,8 +28,8 @@ def main():
         layout="wide"
     )
 
-    load_css(os.path.join(os.getcwd(), "static", "style.css"))
-    inject_local_font(os.path.join(os.getcwd(), "static", "AdobeClean.otf"), "AdobeClean")
+    load_css(os.path.join(STATIC_DIR, "style.css"))
+    inject_local_font(os.path.join(STATIC_DIR, "AdobeClean.otf"), "AdobeClean")
 
     init_db()
 
@@ -77,6 +80,10 @@ def main():
                 st.session_state.target_sets = int(plan_sets)
                 st.session_state.reps_per_set = int(plan_reps)
                 st.session_state.reps = 0
+                st.session_state.current_set_reps = 0
+                st.session_state.sets_completed = 0
+                # New streamer key per workout, so the previous connection is never reused.
+                st.session_state.workout_id = st.session_state.get("workout_id", 0) + 1
                 st.session_state.workout_started = True
                 st.session_state.set_cycle_started_at = time.time()
                 st.session_state.last_saved_sets_completed = 0
@@ -200,7 +207,7 @@ def main():
         st.info("Position your full body inside the camera frame, with your head and ankles visible.")
 
         context = webrtc_streamer(
-            key="exercise-analysis",
+            key=f"exercise-analysis-{st.session_state.get('workout_id', 0)}",
             mode=WebRtcMode.SENDRECV,
             video_processor_factory=VideoProcessorClass,
             rtc_configuration={"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]},
@@ -212,7 +219,11 @@ def main():
                 },
                 "audio": False
             },
+            # These replace the library defaults, so autoPlay must be set explicitly.
             video_html_attrs={
+                "autoPlay": True,
+                "playsInline": True,
+                "muted": True,
                 "style": {
                     "width": "100%",
                     "maxWidth": "800px",
