@@ -1,0 +1,3 @@
+# The app styling is dark, so use matching text colours for every visitor.
+[theme]
+base = "dark"
