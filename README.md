@@ -5,6 +5,10 @@ tracking to analyze workout form through a live webcam feed. It tracks reps and
 sets, stores workout history locally, and can provide short AI voice coaching
 cues during a session.
 
+## 🚀 Live Demo
+
+**Live App:** https://ai-real-time-gym-coach-2k26.streamlit.app/
+
 ## Features
 
 - Real-time webcam-based pose detection with `streamlit-webrtc`
